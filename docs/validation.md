@@ -37,3 +37,11 @@ No full Word2Vec training, ten-repeat scientific sweep, AutoML fit, publication 
 ## Preservation method
 
 The baseline records every path outside Git's administrative directory, status, mode, size, nanosecond modification time and SHA-256 content digest. Symbolic links are hashed by target text and directories by metadata. Sorted tuples are serialized to compact ASCII JSON and hashed. The main index, binary diff and NUL-delimited full status including untracked and ignored files are hashed separately. Access times, extended attributes and the internals of the shared Git database are outside the comparison. The private audit bundle contains the before and after records and exhaustive file lists.
+
+## Final checkout comparison
+
+The original checkout remained on `master` at `2e043dc4f8e7b0a9bba9217876708397ed9b87c5`. Local and live remote master still matched. The original index, status including ignored paths, and unstaged binary diff matched the pre-worktree hashes. All three original unstaged edits and all 259 untracked files were preserved.
+
+**One metadata file changed.** The root `.DS_Store` had a different content digest and modification time. Its size remained 40,964 bytes. The audit cannot identify the writer. No restoration was attempted because it would require writing to the original checkout. A claim of complete byte identity for the whole working directory would therefore be incorrect.
+
+Both manifests have exactly 129,400 paths outside Git administration. The other 115,437 non-directory entries and all 13,962 directories agree on every recorded field. The per-path comparison includes all research files, model artifacts and local edits. Excluding only that single root metadata file gives the same SHA-256 on both sides, `4360952ce9179a5737a77cbd5ca0e54868a6fa38d0e61b0a4c8ce0af24b7d66b`. This comparison uses sorted path records from the TSVs, each serialized as compact JSON with sorted keys, ASCII escaping, string values and one newline per record. The original full digests, including the exception, are retained in the private evidence.
