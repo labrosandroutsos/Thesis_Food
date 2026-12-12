@@ -1,3 +1,4 @@
+from thesis import paths
 import pandas as pd
 import re # Import regex module
 
@@ -92,9 +93,10 @@ def filter_clusters_by_food_list(cluster_file_path, food_list_csv_path, output_f
         print(f"An error occurred: {e}")
 
 # --- Configuration ---
-cluster_input_path = 'clusters/flavordb_clusters/filtered_flavordb_clusters.txt'
-food_list_input_path = '/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/compounds_presence/foodname_compound_presence_0_1_filtered.csv'
-filtered_output_path = 'clusters/flavordb_clusters/filtered_flavordb_clusters_683.txt' # Naming based on expected food count
+if __name__ == "__main__":
+    cluster_input_path = paths.read('data/reference/clusters/flavordb_clusters/filtered_flavordb_clusters.txt')
+    food_list_input_path = paths.read('data/processed/compounds_presence/foodname_compound_presence_0_1_filtered.csv')
+    filtered_output_path = paths.write('data/reference/clusters/flavordb_clusters/filtered_flavordb_clusters_683.txt') # Naming based on expected food count
 
-# --- Run the filtering ---
-filter_clusters_by_food_list(cluster_input_path, food_list_input_path, filtered_output_path) 
+    # --- Run the filtering ---
+    filter_clusters_by_food_list(cluster_input_path, food_list_input_path, filtered_output_path)

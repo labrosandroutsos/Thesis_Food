@@ -1,3 +1,4 @@
+from thesis import paths
 import pandas as pd
 from sklearn.cluster import KMeans
 import matplotlib.pyplot as plt
@@ -17,36 +18,34 @@ from sklearn.metrics import fowlkes_mallows_score
 from bcubed_metrics.bcubed import Bcubed
 
 # # Step 1: Presence-based clustering
-# df_foodb = pd.read_csv('C:/Users/labro/Downloads/Thesis_Food/compounds_presence/foodname_compound_presence_0_1.csv', sep=';', index_col=0)
+# df_foodb = pd.read_csv('compounds_presence/foodname_compound_presence_0_1.csv', sep=';', index_col=0)
 
 # # Perform hierarchical clustering using complete linkage
 # linkage_average = linkage(df_foodb, method='complete')
 # clusters_average = fcluster(linkage_average, criterion='maxclust', t=10)
 
 # Step 2: Embedding-based clustering
-# final_df = pd.read_pickle('C:/Users/labro/Downloads/Thesis_Food/embeddings/final_unified_embeddings_aggregated_250.pkl')
+# final_df = pd.read_pickle('embeddings/final_unified_embeddings_aggregated_250.pkl')
 
 # First, we need to recluster the embeddings using 13 clusters for comparison with the reorganized presence clusters
-from sklearn.cluster import KMeans
-from sklearn.metrics import adjusted_rand_score
-from bcubed_metrics.bcubed import Bcubed
 
 # Load the presence-based clusters from the reorganized_clusters.txt file
-# reorganized_clusters_path = 'C:/Users/labro/Downloads/revised_reorganized_clusters.txt'
-# reorganized_clusters_path = 'C:/Users/labro/Downloads/final_fully_coherent_clusters.txt'
-# reorganized_clusters_path = '/home/lamprosandroutsos/Documents/Thesis/Thesis_Food/clusters/filtered_reorganized_clusters.txt'
-# reorganized_clusters_path = '/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/clusters/flavordb_clusters/flavordb_clusters.txt'
-# reorganized_clusters_path = '/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/clusters/flavordb_clusters/filtered_flavordb_clusters.txt'
-reorganized_clusters_path = '/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/clusters/flavordb_clusters/filtered_flavordb_clusters_683.txt'
-# reorganized_clusters_path = '/home/lamprosandroutsos/Documents/Thesis/Thesis_Food/clusters/flavordb_clusters/processed_flavordb_clusters.txt'
-presence_clusters_dict = {}
+# reorganized_clusters_path = 'revised_reorganized_clusters.txt'
+# reorganized_clusters_path = 'final_fully_coherent_clusters.txt'
+# reorganized_clusters_path = 'clusters/filtered_reorganized_clusters.txt'
+# reorganized_clusters_path = 'clusters/flavordb_clusters/flavordb_clusters.txt'
+# reorganized_clusters_path = 'clusters/flavordb_clusters/filtered_flavordb_clusters.txt'
+if __name__ == "__main__":
+    reorganized_clusters_path = paths.read('data/reference/clusters/flavordb_clusters/filtered_flavordb_clusters_683.txt')
+    # reorganized_clusters_path = 'clusters/flavordb_clusters/processed_flavordb_clusters.txt'
+    presence_clusters_dict = {}
 
 def fmi_pair_counting(true_labels, pred_labels):
     """
     Calculate Fowlkes-Mallows Index (FMI) using pair counting
     """
     return fowlkes_mallows_score(true_labels, pred_labels)
-    
+
 # def bcubed_scores(true_labels, pred_labels, averaging="micro"):
 #     """
 #     B-cubed precision, recall, F1.
@@ -72,24 +71,25 @@ def split_foods(line):
     # Use a regular expression to split on commas that are not within parentheses
     return re.split(r',\s*(?![^()]*\))', line)
 
-with open(reorganized_clusters_path, 'r') as file:
-    current_cluster = None
-    for line in file:
-        line = line.strip()
-        if not line:  # Skip empty lines
-            continue
-        if line.startswith('Cluster'):
-            current_cluster = line.split('Cluster ')[-1].strip(':')
-            presence_clusters_dict[current_cluster] = []
-        elif line and current_cluster is not None:
-            foods = [food.strip() for food in split_foods(line)]
-            presence_clusters_dict[current_cluster].extend(foods)
+if __name__ == "__main__":
+    with open(reorganized_clusters_path, 'r') as file:
+        current_cluster = None
+        for line in file:
+            line = line.strip()
+            if not line:  # Skip empty lines
+                continue
+            if line.startswith('Cluster'):
+                current_cluster = line.split('Cluster ')[-1].strip(':')
+                presence_clusters_dict[current_cluster] = []
+            elif line and current_cluster is not None:
+                foods = [food.strip() for food in split_foods(line)]
+                presence_clusters_dict[current_cluster].extend(foods)
 
-# Convert presence-based cluster dict to a DataFrame format
-presence_clusters_list = [(food, cluster) for cluster, foods in presence_clusters_dict.items() for food in foods]
-presence_clusters_df = pd.DataFrame(presence_clusters_list, columns=["food_name", "presence_cluster"])
-print(f"Loaded {presence_clusters_df.shape[0]} foods from presence cluster file {reorganized_clusters_path}")
-print(f"Unique foods in presence clusters: {presence_clusters_df.food_name.nunique()}")
+    # Convert presence-based cluster dict to a DataFrame format
+    presence_clusters_list = [(food, cluster) for cluster, foods in presence_clusters_dict.items() for food in foods]
+    presence_clusters_df = pd.DataFrame(presence_clusters_list, columns=["food_name", "presence_cluster"])
+    print(f"Loaded {presence_clusters_df.shape[0]} foods from presence cluster file {reorganized_clusters_path}")
+    print(f"Unique foods in presence clusters: {presence_clusters_df.food_name.nunique()}")
 
 def analyze_cluster_correspondence(presence_labels, predicted_labels, food_names):
     """
@@ -101,16 +101,16 @@ def analyze_cluster_correspondence(presence_labels, predicted_labels, food_names
         'presence': presence_labels,
         'predicted': predicted_labels
     })
-    
+
     # Create correspondence matrix
     correspondence = pd.crosstab(df['presence'], df['predicted'])
-    
+
     # Calculate percentage of overlap
     correspondence_pct = correspondence.div(correspondence.sum(axis=1), axis=0) * 100
-    
+
     print("\nCluster Correspondence (%):")
     print(correspondence_pct)
-    
+
     # Find best matching clusters
     best_matches = []
     for presence_cluster in correspondence_pct.index:
@@ -126,13 +126,13 @@ def analyze_cluster_correspondence(presence_labels, predicted_labels, food_names
         else:
              print(f"Warning: Presence cluster '{presence_cluster}' has no corresponding predicted clusters in this subset.")
 
-    
+
     print("\nBest Matching Clusters:")
     for match in best_matches:
         print(f"Presence Cluster {match['presence_cluster']} → "
               f"Predicted Cluster {match['predicted_cluster']} "
               f"(Overlap: {match['overlap_percentage']:.1f}%)")
-    
+
     return correspondence_pct
 
 def clustering_precision_recall_hungarian(true_labels, pred_labels):
@@ -143,15 +143,15 @@ def clustering_precision_recall_hungarian(true_labels, pred_labels):
     # New approach with explicit index mapping
     unique_true = np.unique(true_labels)
     unique_pred = np.unique(pred_labels)
-    
+
     # Create mapping dictionaries
     true_to_idx = {label: idx for idx, label in enumerate(unique_true)}
     pred_to_idx = {label: idx for idx, label in enumerate(unique_pred)}
-    
+
     # Convert labels to indices
     true_indices = np.array([true_to_idx[label] for label in true_labels])
     pred_indices = np.array([pred_to_idx[label] for label in pred_labels])
-    
+
     # Compute confusion matrix using indices
     n_true_clusters = len(unique_true)
     n_pred_clusters = len(unique_pred)
@@ -165,23 +165,23 @@ def clustering_precision_recall_hungarian(true_labels, pred_labels):
     #     padded_cm = np.zeros((max_dim, max_dim))
     #     padded_cm[:cm.shape[0], :cm.shape[1]] = cm
     #     cm = padded_cm
-    
+
     # Create correspondence matrix for visualization
     df = pd.DataFrame({
         'true': true_labels,
         'pred': pred_labels
     })
-    
+
     # Create and print raw counts correspondence
     correspondence_raw = pd.crosstab(df['true'], df['pred'], dropna=False) # Keep all clusters
     # print("\nCluster Correspondence (Raw Counts):")
     # print(correspondence_raw)
-    
+
     # Calculate and print percentage overlap from true cluster perspective
     correspondence_pct_true = correspondence_raw.div(correspondence_raw.sum(axis=1), axis=0).fillna(0) * 100
     # print("\nCluster Correspondence (% of True Cluster):")
     # print(correspondence_pct_true)
-    
+
     # Calculate and print percentage overlap from predicted cluster perspective
     correspondence_pct_pred = correspondence_raw.div(correspondence_raw.sum(axis=0), axis=1).fillna(0) * 100
     print("\nCluster Correspondence (% of Predicted Cluster):")
@@ -189,9 +189,9 @@ def clustering_precision_recall_hungarian(true_labels, pred_labels):
 
     # Hungarian algorithm to maximize cluster alignment
     # Use the cost matrix (negative counts) for maximization with linear_sum_assignment
-    cost_matrix = -cm 
+    cost_matrix = -cm
     row_ind, col_ind = linear_sum_assignment(cost_matrix)
-    
+
     # ──────────────────────────────────────────────────────────────────────────
     # 🔗  MICRO-averaged precision / recall / F1  (pair counts, not macro)
     # -------------------------------------------------------------------------
@@ -226,7 +226,7 @@ def clustering_precision_recall_hungarian(true_labels, pred_labels):
             overlap = cm[i, j]
             total_true = cm[i, :].sum()
             total_pred = cm[:, j].sum()
-            if total_true > 0 and total_pred > 0: 
+            if total_true > 0 and total_pred > 0:
                  matched_pairs.append((i, j)) # Store valid matched indices
                 #  print(f"True Cluster '{true_cluster}' matched with Predicted Cluster '{pred_cluster}'")
                 #  print(f"  Overlap: {overlap} items")
@@ -242,7 +242,7 @@ def clustering_precision_recall_hungarian(true_labels, pred_labels):
     # Calculate precision and recall based ONLY on the optimally matched, non-empty clusters
     precision_per_cluster = []
     recall_per_cluster = []
-    
+
     for i, j in matched_pairs: # Iterate through valid matched pairs
         total_pred = cm[:, j].sum()
         total_true = cm[i, :].sum()
@@ -261,7 +261,7 @@ def clustering_precision_recall_hungarian(true_labels, pred_labels):
         f1_score = 2 * (macro_precision * macro_recall) / (macro_precision + macro_recall)
     else:
         f1_score = 0.0
-    
+
     print(f"\nOverall Metrics (based on {len(matched_pairs)} matched pairs):")
     print(f"Macro Precision: {macro_precision:.3f}")
     print(f"Macro Recall: {macro_recall:.3f}")
@@ -272,14 +272,14 @@ def clustering_precision_recall_hungarian(true_labels, pred_labels):
 def clustering_precision_recall(true_labels, pred_labels):
     """
     Calculate precision, recall, and F1 score for clustering results using cluster correspondence
-    
+
     Parameters:
     -----------
     true_labels : array-like
         Ground truth cluster labels
     pred_labels : array-like
         Predicted cluster labels
-        
+
     Returns:
     --------
     tuple
@@ -291,40 +291,40 @@ def clustering_precision_recall(true_labels, pred_labels):
         'pred': pred_labels
     })
     correspondence = pd.crosstab(df['true'], df['pred'])
-    
+
     # Calculate percentage of overlap
     correspondence_pct = correspondence.div(correspondence.sum(axis=1), axis=0) * 100
-    
+
     print("\nCluster Correspondence (%):")
     print(correspondence_pct)
-    
+
     # Find best matching clusters
     precision_per_cluster = []
     recall_per_cluster = []
-    
+
     for true_cluster in correspondence.index:
         # Find best matching predicted cluster
         best_pred_cluster = correspondence.loc[true_cluster].idxmax()
-        
+
         # Calculate precision: how many of predicted cluster members actually belong to true cluster
         precision = correspondence.loc[true_cluster, best_pred_cluster] / correspondence[best_pred_cluster].sum()
-        
+
         # Calculate recall: how many of true cluster members were captured in predicted cluster
         recall = correspondence.loc[true_cluster, best_pred_cluster] / correspondence.loc[true_cluster].sum()
-        
+
         precision_per_cluster.append(precision)
         recall_per_cluster.append(recall)
-    
+
     # Calculate macro averages
     macro_precision = np.mean(precision_per_cluster)
     macro_recall = np.mean(recall_per_cluster)
-    
+
     # Calculate F1 score
     if macro_precision + macro_recall > 0:
         f1_score = 2 * (macro_precision * macro_recall) / (macro_precision + macro_recall)
     else:
         f1_score = 0.0
-        
+
     return macro_precision, macro_recall, f1_score
 
 def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df_local, embedding_size, window):
@@ -333,21 +333,21 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
     """
     results = []
     correspondences = {} # Re-enabled for correspondence analysis
-    
+
     # Re-enabled lists for correspondence analysis
     kmeans_results = []
     hierarchical_results = []
     dbscan_results = []
-    
+
     # Scale the data for DBSCAN and metrics
     scaler = StandardScaler()
     X_scaled = scaler.fit_transform(X_flat)
-    
+
     def calculate_metrics(labels, X_data, algorithm_name, n_clusters, noise_points=0):
         """Helper function to calculate all metrics"""
         total_points = len(X_data)
         silhouette, calinski, davies = None, None, None # Initialize internal metrics
-        
+
         # Calculate internal metrics only on non-noise points for DBSCAN, or all points otherwise
         try:
             if 'DBSCAN' in algorithm_name and noise_points > 0:
@@ -368,12 +368,12 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
              print(f"Could not calculate internal metrics for {algorithm_name}: {e}")
         except Exception as e:
              print(f"An unexpected error occurred during internal metric calculation for {algorithm_name}: {e}")
-        
+
         # Create comparison DataFrame for supervised metrics
         temp_df = final_df_local[['food_name']].copy()
         temp_df['cluster'] = labels
         comparison_df_merged = pd.merge(presence_clusters_df_global, temp_df, on='food_name', how='inner')
-        
+
         if comparison_df_merged.empty or comparison_df_merged['presence_cluster'].nunique() < 1 or comparison_df_merged['cluster'].nunique() < 1:
             print(f"Warning: Insufficient data for supervised metrics comparison for {algorithm_name}. Skipping.")
             ari, nmi, homogeneity, completeness, v_measure = None, None, None, None, None
@@ -388,7 +388,7 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
                 completeness = completeness_score(true_labels_common, pred_labels_common)
                 v_measure = v_measure_score(true_labels_common, pred_labels_common)
                 precision, recall, f1, micro_precision, micro_recall, micro_f1 = clustering_precision_recall_hungarian(
-                    true_labels_common, 
+                    true_labels_common,
                     pred_labels_common
                 )
                 # NEW ① Pair–counting FMI
@@ -403,12 +403,12 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
                  print(f"An unexpected error occurred during supervised metric calculation for {algorithm_name}: {e}")
                  ari, nmi, homogeneity, completeness, v_measure = None, None, None, None, None
                  precision, recall, f1, micro_precision, micro_recall, micro_f1, fmi = None, None, None, None, None, None, None
-    
+
         # Store results for correspondence analysis if supervised metrics were calculated
         if ari is not None: # Use ARI as an indicator that supervised metrics were computed
             # Create the data tuple including precision
             result_tuple = (algorithm_name, ari, precision, labels, comparison_df_merged['food_name'], true_labels_common, pred_labels_common)
-            
+
             if 'DBSCAN' in algorithm_name:
                 dbscan_results.append(result_tuple)
             elif 'K-means' in algorithm_name:
@@ -437,14 +437,14 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
             'micro_precision': micro_precision,
             'micro_recall': micro_recall,
             'micro_f1': micro_f1,
-            'total_points_in_embedding': total_points, 
-            'compared_points': len(comparison_df_merged), 
+            'total_points_in_embedding': total_points,
+            'compared_points': len(comparison_df_merged),
             'noise_percentage': (noise_points / total_points) * 100 if total_points > 0 else 0,
             'clustered_points': total_points - noise_points,
             'clustered_percentage': ((total_points - noise_points) / total_points) * 100 if total_points > 0 else 0
         }
         return result
-    
+
     # Re-enabled correspondence analysis function
     def analyze_top_models(model_results, model_type, top_k=3):
         """Analyze top performing models based on Precision score and store correspondence"""
@@ -458,10 +458,10 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
                 # Check if Precision is None, indicating supervised metrics failed
                 if precision_score is None: # Check changed to precision_score
                      print(f"Skipping correspondence analysis for {algorithm_name} (Top {i+1} {model_type}) due to missing Precision score.") # Log message updated
-                     continue 
-                     
+                     continue
+
                 print(f"\nAnalyzing cluster correspondence for {algorithm_name} (embedding_size={embedding_size}, window={window}) - Top {i+1} {model_type} (Precision: {precision_score:.3f}):") # Log message updated
-                
+
                 # Use the already filtered comparison data passed in model_results
                 correspondence = analyze_cluster_correspondence(
                     compared_true_labels,
@@ -473,10 +473,10 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
                     correspondence_key = f"{algorithm_name}_size{embedding_size}_window{window}"
                     correspondences[correspondence_key] = correspondence
                     print(f"Added correspondence for {correspondence_key}")
-    
-    # --- Clustering Algorithms (Restored Parameters) --- 
+
+    # --- Clustering Algorithms (Restored Parameters) ---
     cluster_numbers = [10, 15, 20, 25, 30, 35]
-    
+
     # 1. K-means
     for n_clusters in cluster_numbers:
         try:
@@ -491,7 +491,7 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
     # 2. Hierarchical Clustering
     for n_clusters in cluster_numbers:
         # Restored all linkage options
-        for link in ['ward', 'complete', 'average', 'single']: 
+        for link in ['ward', 'complete', 'average', 'single']:
             try:
                 hierarchical = AgglomerativeClustering(n_clusters=n_clusters, linkage=link)
                 hierarchical_labels = hierarchical.fit_predict(X_flat)
@@ -503,10 +503,10 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
 
     # 3. DBSCAN
     # Restored original DBSCAN parameters
-    eps_values = [0.025, 0.05, 0.1, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0] 
-    min_samples_values = [2, 3, 4, 5] 
+    eps_values = [0.025, 0.05, 0.1, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0]
+    min_samples_values = [2, 3, 4, 5]
     metrics = ['euclidean', 'cosine']
-    
+
     for metric in metrics:
         for eps in eps_values:
             for min_samples in min_samples_values:
@@ -514,12 +514,12 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
                     X_use = X_scaled if metric == 'euclidean' else X_flat
                     dbscan = DBSCAN(eps=eps, min_samples=min_samples, metric=metric)
                     dbscan_labels = dbscan.fit_predict(X_use)
-                    
+
                     n_clusters_found = len(set(dbscan_labels)) - (1 if -1 in dbscan_labels else 0)
                     noise_points = sum(1 for x in dbscan_labels if x == -1)
-                    
+
                     # Allow calculation if at least 1 cluster is found (can compare noise vs cluster)
-                    if n_clusters_found >= 1: 
+                    if n_clusters_found >= 1:
                         result = calculate_metrics(
                             dbscan_labels,
                             X_use,
@@ -539,7 +539,7 @@ def evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df
     analyze_top_models(kmeans_results, 'K-means', top_k=2)
     analyze_top_models(hierarchical_results, 'Hierarchical', top_k=3)
     analyze_top_models(dbscan_results, 'DBSCAN', top_k=3)
-    
+
     print(f"Finished analyzing top models for size={embedding_size}, window={window}. Correspondences collected: {len(correspondences)}")
 
     return pd.DataFrame(results), correspondences # Return correspondences dict
@@ -551,12 +551,12 @@ def process_embedding_combination(size, window, presence_clusters_df_global):
     results_df = pd.DataFrame() # Initialize empty df
     correspondences = {} # Initialize empty dict
     try:
-        # embedding_file = f'/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/embeddings_data/filtered_embeddings/filtered_unified_embeddings_aggregated_{size}_{window}_averaged_taste.pkl'
-        embedding_file = f'/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/embeddings/filtered_embeddings/filtered_unified_embeddings_{size}_{window}.pkl'
-        # embedding_file = f'/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/embeddings_data/filtered_embeddings/filtered_unified_embeddings_aggregated_{size}_{window}_sg0_neg15_ep10.pkl'
+        # embedding_file = f'embeddings_data/filtered_embeddings/filtered_unified_embeddings_aggregated_{size}_{window}_averaged_taste.pkl'
+        embedding_file = paths.read(f'data/processed/embeddings/filtered_embeddings/filtered_unified_embeddings_{size}_{window}.pkl')
+        # embedding_file = f'embeddings_data/filtered_embeddings/filtered_unified_embeddings_aggregated_{size}_{window}_sg0_neg15_ep10.pkl'
         final_df_local = pd.read_pickle(embedding_file)
         print(f"Loaded {final_df_local.shape[0]} embeddings from {embedding_file}")
-        
+
         final_df_local['food_name'] = final_df_local['food_name'].replace('Dragée', 'Dragee')
         final_df_local['food_name'] = final_df_local['food_name'].replace('Cupuaçu', 'Cupuacu')
 
@@ -569,87 +569,88 @@ def process_embedding_combination(size, window, presence_clusters_df_global):
         # Evaluate clustering algorithms, get results and correspondences
         results_df, correspondences = evaluate_clustering_algorithms(X_flat, presence_clusters_df_global, final_df_local, size, window)
         print(f"Finished processing for embedding size: {size}, window size: {window}. Found {len(results_df)} results and {len(correspondences)} correspondences.")
-        
+
     except FileNotFoundError:
         print(f"Warning: Embedding file not found for size={size}, window={window}. Path: {embedding_file}. Skipping.")
     except Exception as e:
         print(f"Error processing size={size}, window={window}: {e}")
-        
+
     return results_df, correspondences # Return results and correspondences
 
 # ----- Main Execution Logic -----
-embedding_sizes = [50, 100, 150, 200, 250]
-window_sizes = [2, 3, 5, 7, 10]
+if __name__ == "__main__":
+    embedding_sizes = [50, 100, 150, 200, 250]
+    window_sizes = [2, 3, 5, 7, 10]
 
-print(f"Starting parallel processing across {len(embedding_sizes) * len(window_sizes)} combinations...")
-# Use joblib to run combinations in parallel, get back list of tuples (results_df, correspondences_dict)
-parallel_outputs = Parallel(n_jobs=-1)( 
-    delayed(process_embedding_combination)(size, window, presence_clusters_df) 
-    for size in embedding_sizes 
-    for window in window_sizes
-)
+    print(f"Starting parallel processing across {len(embedding_sizes) * len(window_sizes)} combinations...")
+    # Use joblib to run combinations in parallel, get back list of tuples (results_df, correspondences_dict)
+    parallel_outputs = Parallel(n_jobs=-1)(
+        delayed(process_embedding_combination)(size, window, presence_clusters_df)
+        for size in embedding_sizes
+        for window in window_sizes
+    )
 
-print("Parallel processing finished. Combining results...")
+    print("Parallel processing finished. Combining results...")
 
-# Combine results and correspondences separately
-all_results_list = []
-all_correspondences = {} # Dictionary to store all correspondence tables
+    # Combine results and correspondences separately
+    all_results_list = []
+    all_correspondences = {} # Dictionary to store all correspondence tables
 
-for results_df, correspondences_dict in parallel_outputs:
-    if not results_df.empty:
-        all_results_list.append(results_df)
-    if correspondences_dict: # Check if the dict is not empty
-        all_correspondences.update(correspondences_dict)
+    for results_df, correspondences_dict in parallel_outputs:
+        if not results_df.empty:
+            all_results_list.append(results_df)
+        if correspondences_dict: # Check if the dict is not empty
+            all_correspondences.update(correspondences_dict)
 
-# Combine all results DataFrames
-if all_results_list:
-    final_results = pd.concat(all_results_list, ignore_index=True)
-else:
-    final_results = pd.DataFrame() 
+    # Combine all results DataFrames
+    if all_results_list:
+        final_results = pd.concat(all_results_list, ignore_index=True)
+    else:
+        final_results = pd.DataFrame()
 
-# --- Post-processing and Saving ---
-if not final_results.empty:
-    print("\nResults sorted by different metrics:")
-    metrics_to_print = ['ari', 'nmi', 'v_measure', 'homogeneity', 'completeness', 'precision', 'recall', 'f1']
-    for metric in metrics_to_print:
-        if metric in final_results.columns:
-            print(f"\nSorted by {metric}:")
-            try:
-                # Pivot requires numeric values, handle potential None values if metrics failed
-                pivot_df = final_results.pivot_table(
-                    values=metric,
-                    index=['embedding_size', 'window_size'],
-                    columns='algorithm',
-                    aggfunc='first' # Use first as each combo should be unique
-                )
-                print(pivot_df)
-            except Exception as e:
-                print(f"Could not create pivot table for {metric}: {e}")
-        else:
-            print(f"Metric '{metric}' not found in results.")
+    # --- Post-processing and Saving ---
+    if not final_results.empty:
+        print("\nResults sorted by different metrics:")
+        metrics_to_print = ['ari', 'nmi', 'v_measure', 'homogeneity', 'completeness', 'precision', 'recall', 'f1']
+        for metric in metrics_to_print:
+            if metric in final_results.columns:
+                print(f"\nSorted by {metric}:")
+                try:
+                    # Pivot requires numeric values, handle potential None values if metrics failed
+                    pivot_df = final_results.pivot_table(
+                        values=metric,
+                        index=['embedding_size', 'window_size'],
+                        columns='algorithm',
+                        aggfunc='first' # Use first as each combo should be unique
+                    )
+                    print(pivot_df)
+                except Exception as e:
+                    print(f"Could not create pivot table for {metric}: {e}")
+            else:
+                print(f"Metric '{metric}' not found in results.")
 
-    # Save detailed results
-    output_file = "/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/clustering_comparison_results/comparison_filtered_flavordb_clusters_txt_VS_all_addition_embeddings_filtered_foods_683_parallel_fullparams_fixCupuaDragee.csv"
-    final_results.to_csv(output_file, index=False)
-    print(f"\nDetailed results saved to {output_file}")
+        # Save detailed results
+        output_file = paths.write("clustering_comparison_results/comparison_filtered_flavordb_clusters_txt_VS_all_addition_embeddings_filtered_foods_683_parallel_fullparams_fixCupuaDragee.csv")
+        final_results.to_csv(output_file, index=False)
+        print(f"\nDetailed results saved to {output_file}")
 
-    # # Re-enabled Correspondence saving
-    # print(f'\nSaving {len(all_correspondences)} correspondence tables...')
-    # correspondence_output_dir = "/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/clustering_comparison_results/correspondence_tables_addition_embeddings/"
-    # import os
-    # os.makedirs(correspondence_output_dir, exist_ok=True) # Ensure directory exists
-    
-    # for name, corr in all_correspondences.items():
-    #     if corr is not None and isinstance(corr, pd.DataFrame):
-    #         try:
-    #             corr_filename = f"correspondence_{name}_flavordb_VS_additionEmbeddings_683_fixCupuaDragee.csv"
-    #             corr_filepath = os.path.join(correspondence_output_dir, corr_filename)
-    #             corr.to_csv(corr_filepath)
-    #             print(f"  Saved: {corr_filename}")
-    #         except Exception as e:
-    #             print(f"  Error saving correspondence table {name}: {e}")
-    #     else:
-    #          print(f"  Skipping invalid correspondence data for {name}.")
+        # # Re-enabled Correspondence saving
+        # print(f'\nSaving {len(all_correspondences)} correspondence tables...')
+        # correspondence_output_dir = "clustering_comparison_results/correspondence_tables_addition_embeddings/"
+        # import os
+        # os.makedirs(correspondence_output_dir, exist_ok=True) # Ensure directory exists
 
-else:
-    print("\nNo results were generated. Please check input files and logs.")
+        # for name, corr in all_correspondences.items():
+        #     if corr is not None and isinstance(corr, pd.DataFrame):
+        #         try:
+        #             corr_filename = f"correspondence_{name}_flavordb_VS_additionEmbeddings_683_fixCupuaDragee.csv"
+        #             corr_filepath = os.path.join(correspondence_output_dir, corr_filename)
+        #             corr.to_csv(corr_filepath)
+        #             print(f"  Saved: {corr_filename}")
+        #         except Exception as e:
+        #             print(f"  Error saving correspondence table {name}: {e}")
+        #     else:
+        #          print(f"  Skipping invalid correspondence data for {name}.")
+
+    else:
+        print("\nNo results were generated. Please check input files and logs.")

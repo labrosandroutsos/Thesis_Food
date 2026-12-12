@@ -1,3 +1,4 @@
+from thesis import paths
 import pandas as pd
 import numpy as np
 from sklearn.cluster import KMeans
@@ -47,7 +48,7 @@ def find_optimal_k(embedding_file_path, max_k=50, k_step=1):
             kmeans = KMeans(n_clusters=k, n_init=10, init='k-means++', random_state=42)
             kmeans.fit(X)
             inertias.append(kmeans.inertia_)
-            
+
             # Calculate silhouette score
             if k >= 2:
                  score = silhouette_score(X, kmeans.labels_)
@@ -93,9 +94,9 @@ def find_optimal_k(embedding_file_path, max_k=50, k_step=1):
 
     fig.tight_layout()
     fig.legend(loc="center right", bbox_to_anchor=(0.9, 0.5), bbox_transform=ax1.transAxes)
-    
+
     plot_filename = os.path.splitext(os.path.basename(embedding_file_path))[0] + '_optimal_k.png'
-    plot_save_path = os.path.join(os.path.dirname(embedding_file_path), plot_filename)
+    plot_save_path = paths.write('figures/' + plot_filename)
     try:
         plt.savefig(plot_save_path)
         print(f"Plot saved to: {plot_save_path}")
@@ -107,17 +108,17 @@ if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage: python find_optimal_k.py <path_to_embedding_pickle_file> [max_k] [k_step]")
         sys.exit(1)
-        
+
     embedding_path = sys.argv[1]
     max_k_arg = 50
     k_step_arg = 1
-    
+
     if len(sys.argv) > 2:
         try:
             max_k_arg = int(sys.argv[2])
         except ValueError:
             print("Warning: Invalid max_k provided. Using default 50.")
-            
+
     if len(sys.argv) > 3:
         try:
             k_step_arg = int(sys.argv[3])
@@ -127,4 +128,4 @@ if __name__ == "__main__":
         except ValueError:
             print("Warning: Invalid k_step provided. Using default 1.")
 
-    find_optimal_k(embedding_path, max_k=max_k_arg, k_step=k_step_arg) 
+    find_optimal_k(embedding_path, max_k=max_k_arg, k_step=k_step_arg)

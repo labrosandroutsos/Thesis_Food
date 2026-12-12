@@ -1,0 +1,3 @@
+# Use a dedicated environment for this optional backend.
+-r classification.txt
+pycaret==3.3.2

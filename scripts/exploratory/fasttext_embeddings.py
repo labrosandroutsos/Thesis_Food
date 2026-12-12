@@ -1,7 +1,8 @@
+from thesis import paths
 from gensim.models import Word2Vec, FastText
 import pandas as pd
 import numpy as np
-import ast 
+import ast
 import argparse
 import os
 
@@ -15,7 +16,7 @@ def concatenate_embeddings(row, vector_size):
     sweet_embedding = (row['compound_embeddings_sweet'])
     umami_embedding = (row['compound_embeddings_umami'])
     other_embedding = (row['compound_embeddings_other'])
-    
+
 
     # Initialize accumulators for each taste embedding
     food_bitter = np.zeros(vector_size)
@@ -49,7 +50,7 @@ def concatenate_embeddings(row, vector_size):
     #     food_umami /= num_compounds
     #     food_other /= num_compounds
     # else: the embeddings remain zeros, which is the correct average for zero compounds
-    
+
     food_all = np.concatenate((food_bitter, food_sweet, food_umami, food_other), axis=None)
 
 
@@ -77,20 +78,19 @@ def get_compound_embeddings(model, compounds):
 
 def main(sg_flag, negative_samples, epochs_count):
     # Define base paths
-    base_path = '/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food'
-    ordered_compounds_path = os.path.join(base_path, 'ordered_compounds')
-    models_path = os.path.join(base_path, 'models')
-    embeddings_path = os.path.join(base_path, 'embeddings_data')
+    ordered_compounds_path = paths.read('data/processed/ordered_compounds')
+    models_path = paths.write('models/word2vec')
+    embeddings_path = paths.write('data/processed/embeddings_data')
     os.makedirs(models_path, exist_ok=True)
     os.makedirs(embeddings_path, exist_ok=True)
-    
+
     # --- Load Data ---
     print("Loading compound data...")
     df_food_dict_bitter = pd.read_csv(os.path.join(ordered_compounds_path, 'ordered_compounds_per_food_bitter.csv'), sep=';')
     df_food_dict_sweet = pd.read_csv(os.path.join(ordered_compounds_path, 'ordered_compounds_per_food_sweet.csv'), sep=';')
     df_food_dict_umami = pd.read_csv(os.path.join(ordered_compounds_path, 'ordered_compounds_per_food_umami.csv'), sep=';')
     df_food_dict_other = pd.read_csv(os.path.join(ordered_compounds_path, 'ordered_compounds_per_food_other.csv'), sep=';')
-    
+
     # --- Prepare Sentences ---
     print("Preparing sentences...")
     def prepare_sentences(df):
@@ -104,7 +104,7 @@ def main(sg_flag, negative_samples, epochs_count):
     sentences_sweet = prepare_sentences(df_food_dict_sweet)
     sentences_umami = prepare_sentences(df_food_dict_umami)
     sentences_other = prepare_sentences(df_food_dict_other)
-    
+
     embedding_sizes = [50, 100, 150, 200, 250]
     window_sizes = [2, 3, 5, 7, 10]
 
@@ -117,7 +117,7 @@ def main(sg_flag, negative_samples, epochs_count):
     for embedding_size in embedding_sizes:
         for window_size in window_sizes:
             print(f"\nProcessing: embedding_size={embedding_size}, window_size={window_size}")
-            
+
             df_bitter_tmp = df_food_dict_bitter.copy()
             df_sweet_tmp  = df_food_dict_sweet.copy()
             df_umami_tmp  = df_food_dict_umami.copy()
@@ -128,10 +128,10 @@ def main(sg_flag, negative_samples, epochs_count):
             model_params = {
                 'vector_size': embedding_size,
                 'window': window_size,
-                'min_count': 1, 
+                'min_count': 1,
                 'workers': 8,
-                'sg': sg_flag, 
-                'negative': negative_samples, 
+                'sg': sg_flag,
+                'negative': negative_samples,
                 'epochs': epochs_count
             }
             # Use FastText class instead of Word2Vec
@@ -157,17 +157,17 @@ def main(sg_flag, negative_samples, epochs_count):
 
             # --- Merging and Aggregating Food Embeddings ---
             print(f"  Merging and aggregating embeddings...")
-            merged_df = pd.merge(df_bitter_tmp[['food_name', 'compound_embeddings_bitter']], 
+            merged_df = pd.merge(df_bitter_tmp[['food_name', 'compound_embeddings_bitter']],
                                 df_sweet_tmp[['food_name', 'compound_embeddings_sweet']], on='food_name')
             merged_df = pd.merge(merged_df, df_umami_tmp[['food_name', 'compound_embeddings_umami']], on='food_name')
             merged_df = pd.merge(merged_df, df_other_tmp[['food_name', 'compound_embeddings_other']], on='food_name')
 
             merged_df['unified_embedding'] = merged_df.apply(concatenate_embeddings, args=(embedding_size,), axis=1)
-            
+
             # --- Final DataFrame and Saving ---
             final_df = merged_df[['food_name', 'unified_embedding']]
             print(f"  Final DataFrame shape: {final_df.shape}")
-            
+
             # Update output filename for embeddings
             output_filename = f"final_unified_embeddings_fasttext_{embedding_size}_{window_size}{ft_suffix}.pkl"
             output_path = os.path.join(embeddings_path, output_filename)
@@ -184,9 +184,9 @@ if __name__ == "__main__":
                         help='Number of negative samples for FastText (default: 5)')
     parser.add_argument('--epochs', type=int, default=5,
                         help='Number of training epochs for FastText (default: 5)')
-    
+
     args = parser.parse_args()
-    
+
     main(sg_flag=args.sg, negative_samples=args.negative, epochs_count=args.epochs)
 
 # keep the first ten rows
@@ -220,8 +220,8 @@ if __name__ == "__main__":
 # check if the first 5 rows have the same value at taste_embedding column.. Use equator =
 # print(df_food_dict_other['taste_embedding'][0] == df_food_dict_other['taste_embedding'][1] == df_food_dict_other['taste_embedding'][2] == df_food_dict_other['taste_embedding'][3] == df_food_dict_other['taste_embedding'][4])
 
-# model_other.save("C:/Users/labro/Downloads/Thesis_Food/models/word2vec_other_correct_150.model")
-# df_food_dict_other.to_csv('C:/Users/labro/Downloads/Thesis_Food/embeddings/df_food_dict_other_embeddings_correct.csv', index=False, sep=';')
+# model_other.save("models/word2vec_other_correct_150.model")
+# df_food_dict_other.to_csv('embeddings/df_food_dict_other_embeddings_correct.csv', index=False, sep=';')
 
 # df_food_dict_other[['food_name', 'taste_embedding']].to_pickle('embedding_data_other_150.pkl')
 

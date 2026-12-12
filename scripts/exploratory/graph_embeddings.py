@@ -1,3 +1,4 @@
+from thesis import paths
 import pandas as pd
 import numpy as np
 import networkx as nx
@@ -5,22 +6,23 @@ from node2vec import Node2Vec
 import ast
 
 # --- Configuration ---
-VECTOR_SIZE = 100  # Desired dimensionality of the embedding vectors
-# Node2Vec parameters (can be tuned)
-P = 1  # Return parameter
-Q = 1  # In-out parameter
-NUM_WALKS = 10  # Number of walks per node
-WALK_LENGTH = 80  # Length of each walk
-WINDOW = 10  # Context window size for Word2Vec (used by Node2Vec)
-MIN_COUNT = 1  # Minimal count of words to be included
-WORKERS = 12 # Number of parallel workers
+if __name__ == "__main__":
+    VECTOR_SIZE = 100  # Desired dimensionality of the embedding vectors
+    # Node2Vec parameters (can be tuned)
+    P = 1  # Return parameter
+    Q = 1  # In-out parameter
+    NUM_WALKS = 10  # Number of walks per node
+    WALK_LENGTH = 80  # Length of each walk
+    WINDOW = 10  # Context window size for Word2Vec (used by Node2Vec)
+    MIN_COUNT = 1  # Minimal count of words to be included
+    WORKERS = 12 # Number of parallel workers
 
-# Input data paths (assuming similar structure to word_embeddings.py)
-DATA_PATH_TEMPLATE = '/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/ordered_compounds/ordered_compounds_per_food_{taste}.csv'
-TASTES = ['bitter', 'sweet', 'umami', 'other']
+    # Input data paths (assuming similar structure to word_embeddings.py)
+    DATA_PATH_TEMPLATE = paths.read('data/processed/ordered_compounds/ordered_compounds_per_food_{taste}.csv')
+    TASTES = ['bitter', 'sweet', 'umami', 'other']
 
-# Output path
-EMBEDDING_OUTPUT_PATH_TEMPLATE = '/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/embeddings_data/node2vec_food_embeddings_vs{vector_size}_p{p}_q{q}.pkl'
+    # Output path
+    EMBEDDING_OUTPUT_PATH_TEMPLATE = paths.write('data/processed/embeddings_data/node2vec_food_embeddings_vs{vector_size}_p{p}_q{q}.pkl')
 
 def load_and_prepare_data(data_path_template, tastes):
     """
@@ -117,7 +119,7 @@ def save_food_embeddings(model, food_nodes, output_path):
 
     # Create columns for each dimension of the embedding
     embedding_cols = [f'embedding_dim_{i}' for i in range(df_food_embeddings.iloc[0].drop('food_name').shape[0])] # df_food_embeddings.iloc[0][1].shape[0])]
-    
+
     # Create a new DataFrame with separate columns for each embedding dimension
     embeddings_split_df = pd.DataFrame(df_food_embeddings.drop(columns=['food_name']).values.tolist(), index=df_food_embeddings.index, columns=embedding_cols)
     final_df = pd.concat([df_food_embeddings[['food_name']], embeddings_split_df], axis=1)
@@ -167,4 +169,4 @@ def main():
     print("\nProcess completed.")
 
 if __name__ == '__main__':
-    main() 
+    main()

@@ -1,19 +1,20 @@
+from thesis import paths
 import pandas as pd
 
-reorganized_clusters_path = 'archive_clusters/revised_reorganized_clusters.txt'
-# reorganized_clusters_path = 'compounds_presence/average_linkage_clusters.txt'
-# flavordb_clusters_path = '../clusters/flavordb_clusters/processed_flavordb_clusters.txt'
-flavordb_clusters_path = 'clusters/flavordb_clusters/flavordb_clusters.txt'
+if __name__ == "__main__":
+    reorganized_clusters_path = paths.read('data/reference/archive_clusters/revised_reorganized_clusters.txt')
+    # reorganized_clusters_path = 'compounds_presence/average_linkage_clusters.txt'
+    # flavordb_clusters_path = '../clusters/flavordb_clusters/processed_flavordb_clusters.txt'
+    flavordb_clusters_path = paths.read('data/reference/clusters/flavordb_clusters/flavordb_clusters.txt')
 # flavordb_clusters_path = 'clusters/flavordb_clusters/filtered_flavordb_clusters_683.txt'
 # flavordb_clusters_path = 'compounds_presence/average_linkage_clusters.txt'
 # flavordb_clusters_path = 'misc_clusters/expanded_refined_food_clusters_683_CHATGPT_CLUSTERS.txt'
 import re
-import pandas as pd
 
 def read_cluster_file(file_path, is_reorganized=False):
     clusters = {}
     current_cluster = None
-    
+
     def split_foods(line):
         # Use a regular expression to split on commas that are not within parentheses
         return re.split(r',\s*(?![^()]*\))', line)
@@ -39,92 +40,93 @@ def read_cluster_file(file_path, is_reorganized=False):
     return clusters
 
 # # Read both cluster files
-reorganized_clusters = read_cluster_file(reorganized_clusters_path, is_reorganized=True)
-# flavordb_clusters = read_cluster_file(flavordb_clusters_path, is_reorganized=False)
-flavordb_clusters = read_cluster_file(flavordb_clusters_path, is_reorganized=False)
+if __name__ == "__main__":
+    reorganized_clusters = read_cluster_file(reorganized_clusters_path, is_reorganized=True)
+    # flavordb_clusters = read_cluster_file(flavordb_clusters_path, is_reorganized=False)
+    flavordb_clusters = read_cluster_file(flavordb_clusters_path, is_reorganized=False)
 
-# Get all unique foods from both sources
-reorganized_foods = set()
-for foods in reorganized_clusters.values():
-    reorganized_foods.update(foods)
+    # Get all unique foods from both sources
+    reorganized_foods = set()
+    for foods in reorganized_clusters.values():
+        reorganized_foods.update(foods)
 
-flavordb_foods = set()
-for foods in flavordb_clusters.values():
-    flavordb_foods.update(foods)
+    flavordb_foods = set()
+    for foods in flavordb_clusters.values():
+        flavordb_foods.update(foods)
 
-# Convert sets to lists and pad the shorter list with None
-reorganized_foods_list = list(reorganized_foods)
-flavordb_foods_list = list(flavordb_foods)
+    # Convert sets to lists and pad the shorter list with None
+    reorganized_foods_list = list(reorganized_foods)
+    flavordb_foods_list = list(flavordb_foods)
 
-print(len(reorganized_foods_list))
-print(len(flavordb_foods_list))
-# print(flavordb_clusters)
+    print(len(reorganized_foods_list))
+    print(len(flavordb_foods_list))
+    # print(flavordb_clusters)
 
-max_length = max(len(reorganized_foods_list), len(flavordb_foods_list))
-reorganized_foods_list.extend([None] * (max_length - len(reorganized_foods_list)))
-flavordb_foods_list.extend([None] * (max_length - len(flavordb_foods_list)))
+    max_length = max(len(reorganized_foods_list), len(flavordb_foods_list))
+    reorganized_foods_list.extend([None] * (max_length - len(reorganized_foods_list)))
+    flavordb_foods_list.extend([None] * (max_length - len(flavordb_foods_list)))
 
-# Create a DataFrame with two columns for unique foods
-unique_foods_df = pd.DataFrame({
-    'Reorganized_from_chatgpt_Foods': reorganized_foods_list,
-    'Average_linkage_683_Foods': flavordb_foods_list
-})
+    # Create a DataFrame with two columns for unique foods
+    unique_foods_df = pd.DataFrame({
+        'Reorganized_from_chatgpt_Foods': reorganized_foods_list,
+        'Average_linkage_683_Foods': flavordb_foods_list
+    })
 
-# Save the DataFrame to a CSV file
-# output_csv = 'unique_foods_comparison_flavrodb_clusteres580foods.csv'
-# unique_foods_df.to_csv(output_csv, index=False)
-# print(f"Unique foods saved to {output_csv}")
+    # Save the DataFrame to a CSV file
+    # output_csv = 'unique_foods_comparison_flavrodb_clusteres580foods.csv'
+    # unique_foods_df.to_csv(output_csv, index=False)
+    # print(f"Unique foods saved to {output_csv}")
 
-# # Find mismatches
-only_in_reorganized = reorganized_foods - flavordb_foods
-only_in_flavordb = flavordb_foods - reorganized_foods
-common_foods = reorganized_foods.intersection(flavordb_foods)
+    # # Find mismatches
+    only_in_reorganized = reorganized_foods - flavordb_foods
+    only_in_flavordb = flavordb_foods - reorganized_foods
+    common_foods = reorganized_foods.intersection(flavordb_foods)
 
-print(len(common_foods))
-print(len(only_in_reorganized))
-print(len(only_in_flavordb))
-# print((only_in_flavordb))
+    print(len(common_foods))
+    print(len(only_in_reorganized))
+    print(len(only_in_flavordb))
+    # print((only_in_flavordb))
 
 
-# First, create a DataFrame with matching foods
-common_foods = list(reorganized_foods.intersection(flavordb_foods))
-matching_df = pd.DataFrame({
-    'Reorganized_from_chatgpt_Foods': common_foods,
-    'Average_linkage_683_Foods': common_foods
-})
+    # First, create a DataFrame with matching foods
+    common_foods = list(reorganized_foods.intersection(flavordb_foods))
+    matching_df = pd.DataFrame({
+        'Reorganized_from_chatgpt_Foods': common_foods,
+        'Average_linkage_683_Foods': common_foods
+    })
 
-# Get unique foods from each source
-only_reorganized = list(reorganized_foods - flavordb_foods)
-only_flavordb = list(flavordb_foods - reorganized_foods)
+    # Get unique foods from each source
+    only_reorganized = list(reorganized_foods - flavordb_foods)
+    only_flavordb = list(flavordb_foods - reorganized_foods)
 
-# Create DataFrames for unique foods
-max_unique_length = max(len(only_reorganized), len(only_flavordb))
-only_reorganized.extend([None] * (max_unique_length - len(only_reorganized)))
-only_flavordb.extend([None] * (max_unique_length - len(only_flavordb)))
+    # Create DataFrames for unique foods
+    max_unique_length = max(len(only_reorganized), len(only_flavordb))
+    only_reorganized.extend([None] * (max_unique_length - len(only_reorganized)))
+    only_flavordb.extend([None] * (max_unique_length - len(only_flavordb)))
 
-unique_df = pd.DataFrame({
-    'Reorganized_from_chatgpt_Foods': only_reorganized,
-    'Average_linkage_683_Foods': only_flavordb
-})
+    unique_df = pd.DataFrame({
+        'Reorganized_from_chatgpt_Foods': only_reorganized,
+        'Average_linkage_683_Foods': only_flavordb
+    })
 
-# Concatenate the matching and unique DataFrames
-unique_foods_df = pd.concat([matching_df, unique_df], ignore_index=True)
+    # Concatenate the matching and unique DataFrames
+    unique_foods_df = pd.concat([matching_df, unique_df], ignore_index=True)
 
-# Save the DataFrame to a CSV file
-# output_csv = '../food_data/common_and_unique_foods_comparison_flavrodb_clusteres580foods.csv'
-# unique_foods_df.to_csv(output_csv, index=False)
-# print(f"Unique foods saved to {output_csv}")
+    # Save the DataFrame to a CSV file
+    # output_csv = '../food_data/common_and_unique_foods_comparison_flavrodb_clusteres580foods.csv'
+    # unique_foods_df.to_csv(output_csv, index=False)
+    # print(f"Unique foods saved to {output_csv}")
 
-# Filter clusters to keep only common foods
-filtered_reorganized_clusters = {
-    cluster: [food for food in foods if food in common_foods]
-    for cluster, foods in reorganized_clusters.items()
-}
+    # Filter clusters to keep only common foods
+    filtered_reorganized_clusters = {
+        cluster: [food for food in foods if food in common_foods]
+        for cluster, foods in reorganized_clusters.items()
+    }
 
-filtered_flavordb_clusters = {
-    cluster: [food for food in foods if food in common_foods]
-    for cluster, foods in flavordb_clusters.items()
-}
+    filtered_flavordb_clusters = {
+        cluster: [food for food in foods if food in common_foods]
+        for cluster, foods in flavordb_clusters.items()
+    }
 
 # # Save the filtered clusters to new text files
 # reorganized_output_file = 'filtered_reorganized_clusters.txt'
@@ -146,7 +148,7 @@ filtered_flavordb_clusters = {
 # save also the full clusters to new text files. I want filtered clusters items + the foods that are unique for each cluster
 # # reorganized_output_file = 'filtered_reorganized_clusters.txt'
 # reorganized_output_file = 'filtered_reorganized_clusters.txt'
-# with open(reorganized_output_file, 'w', encoding='utf-8') as f: 
+# with open(reorganized_output_file, 'w', encoding='utf-8') as f:
 #     for cluster_name, foods in reorganized_clusters.items():
 #         f.write(f"Cluster {cluster_name}:\n")
 #         f.write("\n".join(foods) + "\n\n")
@@ -156,7 +158,7 @@ filtered_flavordb_clusters = {
 # with open(flavordb_output_file, 'w', encoding='utf-8') as f:
 #     for cluster_name, foods in flavordb_clusters.items():
 #         f.write(f"Cluster {cluster_name}:\n")
-#         f.write(", ".join(foods) + "\n\n")   
+#         f.write(", ".join(foods) + "\n\n")
 
 # print(f"Full reorganized clusters saved to {reorganized_output_file}")
 
@@ -182,7 +184,7 @@ filtered_flavordb_clusters = {
 # for food in common_foods:
 #     reorg_cluster = next(cluster for cluster, foods in reorganized_clusters.items() if food in foods)
 #     flavordb_cluster = next(cluster for cluster, foods in flavordb_clusters.items() if food in foods)
-    
+
 #     # if reorg_cluster != flavordb_cluster:
 #     #     print(f"Food: {food}")
 #     #     print(f"  Reorganized cluster: {reorg_cluster}")
@@ -193,27 +195,27 @@ filtered_flavordb_clusters = {
 # with open(output_file, 'w', encoding='utf-8') as f:
 #     f.write("Cluster Comparison Results\n")
 #     f.write("=========================\n\n")
-    
+
 #     f.write("Statistics:\n")
 #     f.write(f"Total foods in reorganized clusters: {len(reorganized_foods)}\n")
 #     f.write(f"Total foods in FlavorDB clusters: {len(flavordb_foods)}\n")
 #     f.write(f"Foods in both: {len(common_foods)}\n")
 #     f.write(f"Foods only in reorganized: {len(only_in_reorganized)}\n")
 #     f.write(f"Foods only in FlavorDB: {len(only_in_flavordb)}\n\n")
-    
+
 #     f.write("Foods only in reorganized clusters:\n")
 #     for food in sorted(only_in_reorganized):
 #         f.write(f"- {food}\n")
-    
+
 #     f.write("\nFoods only in FlavorDB:\n")
 #     for food in sorted(only_in_flavordb):
 #         f.write(f"- {food}\n")
-    
+
 #     # f.write("\nDifferent cluster assignments for common foods:\n")
 #     # for food in common_foods:
 #     #     reorg_cluster = next(cluster for cluster, foods in reorganized_clusters.items() if food in foods)
 #     #     flavordb_cluster = next(cluster for cluster, foods in flavordb_clusters.items() if food in foods)
-        
+
 #     #     if reorg_cluster != flavordb_cluster:
 #     #         f.write(f"Food: {food}\n")
 #     #         f.write(f"  Reorganized cluster: {reorg_cluster}\n")
@@ -222,7 +224,7 @@ filtered_flavordb_clusters = {
 # print(f"\nResults saved to {output_file}")
 
 
-# # final_df = pd.read_pickle(f'C:/Users/labro/Downloads/Thesis_Food/embeddings/final_unified_embeddings_aggregated_50.pkl')
+# # final_df = pd.read_pickle(f'embeddings/final_unified_embeddings_aggregated_50.pkl')
 # # print(final_df)
 # # print(final_df.shape)
 

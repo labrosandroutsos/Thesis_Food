@@ -1,0 +1,3 @@
+# Local sklearn classifier variants
+-r ../requirements.txt
+xgboost==3.0.1

@@ -1,26 +1,28 @@
+from thesis import paths
 import pandas as pd
 import numpy as np
 
-df_food_dict_bitter = pd.read_pickle('/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/embeddings/embedding_data_bitter_250.pkl')
-df_food_dict_sweet = pd.read_pickle('/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/embeddings/embedding_data_sweet_250.pkl')
-df_food_dict_umami = pd.read_pickle('/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/embeddings/embedding_data_umami_250.pkl')
-df_food_dict_other = pd.read_pickle('/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/embeddings/embedding_data_other_250.pkl')
+if __name__ == "__main__":
+    df_food_dict_bitter = pd.read_pickle(paths.read('data/processed/embeddings/embedding_data_bitter_250.pkl'))
+    df_food_dict_sweet = pd.read_pickle(paths.read('data/processed/embeddings/embedding_data_sweet_250.pkl'))
+    df_food_dict_umami = pd.read_pickle(paths.read('data/processed/embeddings/embedding_data_umami_250.pkl'))
+    df_food_dict_other = pd.read_pickle(paths.read('data/processed/embeddings/embedding_data_other_250.pkl'))
 
-df_food_dict_bitter = df_food_dict_bitter.rename(columns={'taste_embedding': 'compound_embeddings_bitter'})
-df_food_dict_sweet = df_food_dict_sweet.rename(columns={'taste_embedding': 'compound_embeddings_sweet'})
-df_food_dict_umami = df_food_dict_umami.rename(columns={'taste_embedding': 'compound_embeddings_umami'})
-df_food_dict_other = df_food_dict_other.rename(columns={'taste_embedding': 'compound_embeddings_other'})
+    df_food_dict_bitter = df_food_dict_bitter.rename(columns={'taste_embedding': 'compound_embeddings_bitter'})
+    df_food_dict_sweet = df_food_dict_sweet.rename(columns={'taste_embedding': 'compound_embeddings_sweet'})
+    df_food_dict_umami = df_food_dict_umami.rename(columns={'taste_embedding': 'compound_embeddings_umami'})
+    df_food_dict_other = df_food_dict_other.rename(columns={'taste_embedding': 'compound_embeddings_other'})
 
-# Merging the four DataFrames on 'food_name'
-merged_df = pd.merge(df_food_dict_bitter[['food_name', 'compound_embeddings_bitter']], 
-                     df_food_dict_sweet[['food_name', 'compound_embeddings_sweet']], 
-                     on='food_name')
+    # Merging the four DataFrames on 'food_name'
+    merged_df = pd.merge(df_food_dict_bitter[['food_name', 'compound_embeddings_bitter']],
+                         df_food_dict_sweet[['food_name', 'compound_embeddings_sweet']],
+                         on='food_name')
 
-merged_df = pd.merge(merged_df, df_food_dict_umami[['food_name', 'compound_embeddings_umami']], 
-                     on='food_name')
+    merged_df = pd.merge(merged_df, df_food_dict_umami[['food_name', 'compound_embeddings_umami']],
+                         on='food_name')
 
-merged_df = pd.merge(merged_df, df_food_dict_other[['food_name', 'compound_embeddings_other']], 
-                     on='food_name')
+    merged_df = pd.merge(merged_df, df_food_dict_other[['food_name', 'compound_embeddings_other']],
+                         on='food_name')
 
 def concatenate_embeddings(row):
     vector_size = 250
@@ -32,7 +34,7 @@ def concatenate_embeddings(row):
     sweet_embedding = (row['compound_embeddings_sweet'])
     umami_embedding = (row['compound_embeddings_umami'])
     other_embedding = (row['compound_embeddings_other'])
-    
+
 
     # Initialize accumulators for each taste embedding
     food_bitter = np.zeros(vector_size)
@@ -46,7 +48,7 @@ def concatenate_embeddings(row):
         food_sweet += sweet_embedding[i]
         food_umami += umami_embedding[i]
         food_other += other_embedding[i]
-    
+
     food_all = np.concatenate((food_bitter, food_sweet, food_umami, food_other), axis=None)
 
 
@@ -59,18 +61,19 @@ def concatenate_embeddings(row):
     return food_all
 
 
-merged_df['aggregated_compound_embedding'] = merged_df.apply(concatenate_embeddings, axis=1)
+if __name__ == "__main__":
+    merged_df['aggregated_compound_embedding'] = merged_df.apply(concatenate_embeddings, axis=1)
 
-print(merged_df.shape)
+    print(merged_df.shape)
 
-# Rename the final embedding column for clarity
-food_embeddings = merged_df.rename(columns={'aggregated_compound_embedding': 'unified_embedding'})
+    # Rename the final embedding column for clarity
+    food_embeddings = merged_df.rename(columns={'aggregated_compound_embedding': 'unified_embedding'})
 
-# # # Step 4: Final DataFrame with food_name and unified embeddings
-final_df = food_embeddings[['food_name', 'unified_embedding']]
+    # # # Step 4: Final DataFrame with food_name and unified embeddings
+    final_df = food_embeddings[['food_name', 'unified_embedding']]
 
-# # # # Print or Save the Final Unified DataFrame
-print(final_df.head)
-print(final_df.shape)
+    # # # # Print or Save the Final Unified DataFrame
+    print(final_df.head)
+    print(final_df.shape)
 
-final_df.to_pickle('/Users/lamprosandroutsos/Documents/Thesis/Thesis_Food/final_unified_embeddings_aggregated_250.pkl')
+    final_df.to_pickle(paths.write('legacy/final_unified_embeddings_aggregated_250.pkl'))

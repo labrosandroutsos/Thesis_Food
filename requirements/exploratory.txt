@@ -1,0 +1,19 @@
+# Independent environment for prototypes. Do not layer this on the PyCaret environment.
+# The historical environment lacked umap-learn, hdbscan and tensorflow.
+# These three version ranges are provisional. They are outside the core reproduction.
+numpy==1.26.4
+pandas==2.1.4
+scipy==1.11.4
+scikit-learn==1.4.2
+matplotlib==3.7.5
+seaborn==0.13.2
+gensim==4.3.3
+tqdm==4.67.1
+networkx==3.4.2
+node2vec==0.5.0
+joblib>=1.4,<2
+torch==2.6.0
+sentence-transformers==4.1.0
+umap-learn>=0.5,<0.6
+hdbscan>=0.8,<0.9
+tensorflow>=2.15,<2.19
