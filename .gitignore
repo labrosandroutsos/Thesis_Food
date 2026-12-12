@@ -1,94 +1,74 @@
-# Large files (>15-20 MB)
+# Local evidence, unpublished material and environment-specific configuration
+/.audit/
+/.local/
+/notebooks/incomplete/
+/docs/thesis/*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*secrets*.json
+
+# Files already versioned in the thesis remain tracked. New data and run
+# products require explicit review, even when nested under an existing path.
+/data/*
+!/data/README.md
+/models/*
+!/models/README.md
+/results/*
+!/results/README.md
+!/results/publication/
+/results/publication/*
+!/results/publication/README.md
+AutogluonModels*/
+catboost_info/
+mlruns/
+wandb/
 *.pkl
+*.pickle
+*.joblib
 *.model
 *.npy
-
-
-# Specific large files identified in the repository
-final_unified_embeddings_50.pkl
-final_unified_embeddings_aggregated.pkl
-final_unified_embeddings_aggregated_50_correct.pkl
-word2vec_*.model
-
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-*$py.class
-
-# Distribution / packaging
-dist/
-build/
-*.egg-info/
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# Virtual environments
-venv/
-env/
-ENV/
-.venv/*
-
-# IDE specific files
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# OS specific files
-.DS_Store
-Thumbs.db
-desktop.ini
-
-# Log files
-*.log
-bad_lines.log
-
-# Temporary files
-*.tmp
-~$*
-
-# Other large file types that might be generated
+*.npz
+*.pt
+*.pth
 *.hdf5
 *.h5
 *.parquet
+*.ubj
+*.safetensors
+*.log
+
+# Python, notebook, packaging and local tool state
+.venv*/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+.cache/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*.tmp
+~$*
 *.gz
 *.zip
 *.tar
-*.rar 
-compounds/compounds_bitter.csv
-compounds/compounds_other.csv
-compounds/compounds_sweet.csv
-compounds/compounds_umami.csv
-compounds_presence/food_compound_presence_0_1.csv
-compounds_presence/foodid_compound_presence_0_1.csv
-compounds_presence/foodname_compound_presence_0_1.csv
-embeddings/df_food_dict_bitter_embeddings_correct.csv
-embeddings/df_food_dict_other_embeddings_correct.csv
-embeddings/df_food_dict_sweet_embeddings_correct.csv
-embeddings/df_food_dict_umami_embeddings_correct.csv
-embeddings/archive/df_food_dict_bitter_embeddings.csv
-embeddings/archive/df_food_dict_other_embeddings.csv
-embeddings/archive/df_food_dict_sweet_embeddings.csv
-foodb/food_compound_foodb_grouped_bitter.csv
-foodb/food_compound_foodb_grouped_other.csv
-foodb/food_compound_foodb_grouped_sweet.csv
-foodb/food_compound_foodb_grouped_umami.csv
-foodb/food_compound_foodb_grouped.csv
-foodb/food_compound_foodb.csv
-foodb/foods_compounds_simplified.csv
-foodb/foods_compounds.csv
-ordered_compounds/food_compound_foodb_grouped_bitter_dict.csv
-ordered_compounds/food_compound_foodb_grouped_other_dict.csv
-ordered_compounds/food_compound_foodb_grouped_sweet_dict.csv
-ordered_compounds/food_compound_foodb_grouped_umami_dict.csv
-ordered_compounds/ordered_compounds_per_food_bitter.csv
-ordered_compounds/ordered_compounds_per_food_other.csv
-ordered_compounds/ordered_compounds_per_food_sweet.csv
-ordered_compounds/ordered_compounds_per_food_umami.csv
-.venv/lib/python3.11/site-packages/fontTools/misc/classifyTools.py
-cl ustering_comparison_results/correspondence_tables/*
-clustering_comparison_results/correspondence_tables/*
-clustering_comparison_results/correspondence_tables_pca/*
-clustering_comparison_results/correspondence_tables*
-
+*.rar
